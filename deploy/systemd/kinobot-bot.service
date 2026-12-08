@@ -1,0 +1,24 @@
+[Unit]
+Description=KinoBot Telegram bot (aiogram 3)
+After=network.target kinobot-api.service
+Wants=kinobot-api.service
+
+[Service]
+Type=simple
+User=kinobot
+Group=kinobot
+WorkingDirectory=/srv/kinobot/bot
+Environment="PYTHONUNBUFFERED=1"
+EnvironmentFile=/srv/kinobot/.env
+ExecStart=/srv/kinobot/venv/bin/python main.py
+Restart=always
+RestartSec=10
+
+# --- hardening ---
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

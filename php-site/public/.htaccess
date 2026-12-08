@@ -1,0 +1,80 @@
+# KinoBot — Apache configuration for shared hosting
+#
+# 1) Select PHP 8.3 through the CageFS/alt-php handler (ISPmanager + CloudLinux).
+# 2) Route everything to the front controller.
+
+<IfModule mod_suphp.c>
+    suPHP_ConfigPath /home/fakelogin
+</IfModule>
+
+Options -Indexes -MultiViews
+DirectoryIndex index.html index.php
+
+# --- PHP 8.3 (CloudLinux alt-php). Without a handler this vhost does not
+#     execute .php at all, so these lines are required on ISPmanager hosts. ---
+AddHandler application/x-httpd-alt-php84___lsphp .php
+AddHandler application/x-httpd-alt-php83___lsphp .php
+AddHandler application/x-httpd-php84 .php
+AddHandler application/x-httpd-php83 .php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Never expose app internals or storage
+    RewriteRule ^(app|storage)/ - [F,L]
+
+    # Never expose the proxy upstream configuration
+    RewriteRule ^_kb_.*\.txt$ - [F,L]
+
+    # --- WebApp API: forwarded to the FastAPI backend through api.php ------
+    # The React bundle calls /api/v1/* on this same origin, so the browser
+    # never needs CORS and the httpOnly refresh cookie stays first-party.
+    RewriteRule ^api/(.*)$ api.php [QSA,L]
+
+    # Serve real files/dirs directly
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Everything else -> front controller
+    RewriteRule ^ index.php [L]
+</IfModule>
+</IfModule>
+
+# --- security headers (belt and braces; PHP sets most of them) --------------
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "no-referrer"
+    Header always set X-Robots-Tag "noindex, nofollow"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    # NOTE: no X-Frame-Options — Telegram embeds the WebApp in its WebView.
+    # Clickjacking is controlled by CSP `frame-ancestors` instead.
+    Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: https:; media-src 'self' blob: https:; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; connect-src 'self' https:; frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://*.t.me"
+    Header always unset X-Powered-By
+</IfModule>
+
+# --- deny dotfiles & backups ------------------------------------------------
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+<FilesMatch "\.(sql|db|sqlite|log|md|ini|bak|old|example|tmp|lock|sh)$">
+    Require all denied
+</FilesMatch>
+
+# --- never serve the proxy upstream file ------------------------------------
+<FilesMatch "^_kb_.*\.txt$">
+    Require all denied
+</FilesMatch>
+
+# --- secrets: config.php must never be downloadable ------------------------
+# It is still *required* by index.php (an internal include, not a request), so
+# only direct HTTP access is blocked here. The Files directive matches the real
+# filename regardless of case.
+<Files "config.php">
+    Require all denied
+</Files>
+<Files "config.example.php">
+    Require all denied
+</Files>

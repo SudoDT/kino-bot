@@ -1,0 +1,26 @@
+# KinoBot PHP site — shared hosting deploy
+#
+# The docroot on the PHP host is FLAT (no public/ subdirectory), so the deploy
+# script copies:
+#   public/index.php      -> /index.php
+#   public/.htaccess      -> /.htaccess
+#   public/assets/**      -> /assets/**
+#   app/**, storage/**    -> /app/**, /storage/**
+#   config.php            -> /config.php
+
+# --- secrets (never commit config.php) --------------------------------------
+config.php
+*.log
+*.sql
+
+# --- deploy state (holds the persistent app_key) ----------------------------
+.deploy/
+secrets.json
+
+# --- runtime ---------------------------------------------------------------
+storage/cache/*
+storage/logs/*
+storage/uploads/*
+!storage/cache/.gitkeep
+!storage/logs/.gitkeep
+!storage/uploads/.gitkeep

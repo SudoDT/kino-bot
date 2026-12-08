@@ -1,0 +1,26 @@
+# KinoBot backend dependencies (Python 3.10.12+ compatible)
+# Version ranges (not hard pins) so pip can satisfy the aiogram/pydantic pairing.
+fastapi>=0.115.6,<0.116
+uvicorn[standard]>=0.30,<0.35
+sqlalchemy[asyncio]>=2.0.36,<2.1
+alembic>=1.14,<1.15
+asyncpg>=0.30,<0.31
+aiosqlite>=0.20,<0.21
+pydantic>=2.9,<2.13
+pydantic-settings>=2.6,<2.9
+python-multipart>=0.0.18
+PyJWT>=2.10,<3
+bcrypt>=4.2,<6
+cryptography>=43
+httpx>=0.27,<0.29
+redis>=5.0,<6
+python-dotenv>=1.0,<2
+email-validator>=2.2,<3
+aiofiles>=24.1
+
+# Telegram bot
+aiogram>=3.15,<3.24
+
+# Tests
+pytest>=8.3,<9
+pytest-asyncio>=0.24,<1.0
